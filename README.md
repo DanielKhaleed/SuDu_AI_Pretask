@@ -109,6 +109,16 @@ flowchart LR
 - Stateless API — the server holds no session state, so you can run multiple instances behind a load balancer today.
 - Repository pattern — the entire database layer is one file. Swapping SQLite for Postgres is a one-file change; every layer above it stays the same.
 
+**Extending to microservices:**
+
+The current architecture is already structured for this. Because business logic is isolated in the service layer and all persistence goes through the repository, splitting order management into its own service requires three steps:
+
+1. **Extract the order service** into a standalone Node.js process with its own Postgres database. It exposes the same REST contract (`/api/orders`) so no frontend changes are needed.
+2. **Add an API gateway** (e.g. Nginx or AWS API Gateway) in front of all services. The frontend talks to one URL; the gateway routes `/api/orders` to the order service, `/api/auth` to an auth service, etc.
+3. **Replace direct calls with events** for cross-service communication. When an order status changes, the order service publishes an `OrderStatusChanged` event to a message queue (RabbitMQ, Kafka, or AWS SQS). Downstream services — inventory, billing, notifications — subscribe and react independently. This removes tight coupling: the order service doesn't need to know about billing, and billing doesn't need to call the order service synchronously.
+
+The key design decision that makes this easy here: the service layer has no HTTP code and the repository has no business logic. Neither needs to change when the transport layer moves from in-process function calls to network calls.
+
 ---
 
 ## Assumptions
