@@ -103,3 +103,45 @@
 **Summary of response:** Confirmed the repo was public but empty — the auto-generated `.gitattributes` commit on the remote wasn't in local history. Resolved with `--allow-unrelated-histories` before pushing.
 
 **How I used it:** I'd initialised the GitHub repo and set the remote myself. The push rejection was the expected result when GitHub auto-creates a commit on repo init — I just hadn't done `--allow-unrelated-histories` in a while. Good refresher. Code is on GitHub.
+
+---
+
+## 8. Implementing JWT authentication
+
+**Prompt (exact):**
+
+> Teach me how to do the JWT, step by step please.
+
+**Response:** [paste full response here]
+
+**Summary of response:** Walked through the full JWT implementation across 7 steps: install `jsonwebtoken`, add JWT config vars, create `requireAuth` middleware that reads `Authorization: Bearer <token>` and verifies with `jwt.verify`, create `POST /api/auth/login` route that checks credentials against env vars and returns a signed token, wire both into `app.js` protecting `/api/orders`, create a Pinia `auth` store that persists the token in `localStorage`, update the API client to attach the `Authorization` header on every request, build a `LoginForm.vue` component, and update `App.vue` to conditionally render the login screen. Added auto-logout by firing a `auth:unauthorized` custom event on any `401` response.
+
+**How I used it:** I wanted to understand the full flow before building it — particularly why credentials live in env vars rather than a database, and how the middleware slot fits into the Express composition root. I reviewed each file as it was generated: confirmed the middleware only does one thing (verify), the route only does one thing (issue), and the store handles persistence cleanly via `localStorage`. The auto-logout pattern (custom DOM event → store listener) was a good approach I hadn't used before — avoids a circular import between the API module and the Pinia store.
+
+---
+
+## 9. Priority score threshold discovery
+
+**Prompt (exact):**
+
+> I think the AI logic seems off, the items that are due tomorrow and 3 days from now, I assumed for them to be high priority, but it seems to be Medium, is there an issue with the logic
+
+**Response:** [paste full response here]
+
+**Summary of response:** Explained that the formula was correct but the High threshold (≥70) was miscalibrated. For an item due in 1 day, the maximum urgency contribution alone is `0.7 × (1 - 1/30) × 100 = 67.67` — it can never reach 70 without sufficient volume (quantity ≥ 78). Only overdue items (daysLeft ≤ 0) achieve a full urgency score of 1.0, which produces exactly 70 with zero volume. Lowered the High threshold to ≥65 and Medium to ≥35.
+
+**How I used it:** This was my own observation from testing with real data — something unit tests with synthetic inputs wouldn't have caught. The fix itself was a one-line threshold change in `OrderTable.vue`. The more important takeaway: heuristic weights and display thresholds need to be validated together against realistic data, not designed in isolation. I documented this discovery in the README assumptions section.
+
+---
+
+## 10. Deployment debugging
+
+**Prompt (exact):**
+
+> Currently it failed to deploy, please help me assess the issue
+
+**Response:** [paste full response here]
+
+**Summary of response:** Identified that `better-sqlite3` v11 failed to compile its native C++ addon on Render because Render defaulted to Node 26, which better-sqlite3 hasn't validated against. Fix: pin Node to v20 LTS via a `.node-version` file in the `server/` directory and a `NODE_VERSION=20.11.0` env var in Render. Also identified that the Render free tier has an ephemeral filesystem — the SQLite `.db` file is wiped on every deploy. Fixed by making `npm start` run the seed script first (`node src/db/seed.js && node src/server.js`) with an idempotency check so it only seeds when the table is empty.
+
+**How I used it:** The Node version issue was a dependency compatibility problem I wouldn't have spotted without reading the build log carefully (`gyp ERR! node v26.14.0`). The ephemeral filesystem limitation is a known Render free tier constraint — the seed-on-startup pattern is the standard workaround. Both fixes are documented so anyone deploying this knows what to expect.
