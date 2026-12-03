@@ -5,6 +5,8 @@ const { createOrderRepository } = require('./repositories/orders.repository');
 const { createOrderService } = require('./services/orders.service');
 const { createOrderController } = require('./controllers/orders.controller');
 const { createOrderRouter } = require('./routes/orders.routes');
+const { createAuthRouter } = require('./routes/auth.routes');
+const { requireAuth } = require('./middleware/auth');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 /**
@@ -18,11 +20,12 @@ function createApp({ db }) {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use('/api/auth', createAuthRouter());
 
   const repo = createOrderRepository(db);
   const service = createOrderService(repo);
   const controller = createOrderController(service);
-  app.use('/api/orders', createOrderRouter(controller));
+  app.use('/api/orders', requireAuth, createOrderRouter(controller));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -10,13 +10,13 @@ const emit = defineEmits(['status-change']);
 const statusClass = (s) => `badge badge--${s.toLowerCase().replace(/\s+/g, '-')}`;
 
 function priorityClass(score) {
-  if (score >= 70) return 'priority-badge priority-badge--high';
-  if (score >= 40) return 'priority-badge priority-badge--medium';
+  if (score >= 65) return 'priority-badge priority-badge--high';
+  if (score >= 35) return 'priority-badge priority-badge--medium';
   return 'priority-badge priority-badge--low';
 }
 function priorityLabel(score) {
-  if (score >= 70) return 'High';
-  if (score >= 40) return 'Medium';
+  if (score >= 65) return 'High';
+  if (score >= 35) return 'Medium';
   return 'Low';
 }
 </script>

@@ -1,13 +1,18 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useOrdersStore, ORDER_STATUSES } from './stores/orders';
 import { useToastStore } from './stores/toast';
+import { useAuthStore } from './stores/auth';
 import AppHeader from './components/AppHeader.vue';
 import OrderForm from './components/OrderForm.vue';
 import OrderTable from './components/OrderTable.vue';
 import SkeletonRows from './components/SkeletonRows.vue';
 import ToastContainer from './components/ToastContainer.vue';
+import LoginForm from './components/LoginForm.vue';
+
+const auth = useAuthStore();
+const { isAuthenticated } = storeToRefs(auth);
 
 const store = useOrdersStore();
 const toast = useToastStore();
@@ -17,7 +22,8 @@ const formRef = ref(null);
 const submitting = ref(false);
 const busyId = ref(null);
 
-onMounted(() => store.fetchOrders());
+onMounted(() => { if (isAuthenticated.value) store.fetchOrders(); });
+watch(isAuthenticated, (val) => { if (val) store.fetchOrders(); });
 
 async function handleCreate(input) {
   submitting.value = true;
@@ -47,8 +53,11 @@ async function handleStatusChange({ id, status }) {
 </script>
 
 <template>
+  <LoginForm v-if="!isAuthenticated" />
+
+  <template v-else>
   <a class="skip-link" href="#orders-heading">Skip to orders</a>
-  <AppHeader />
+  <AppHeader @logout="auth.logout()" />
 
   <main class="layout">
     <OrderForm ref="formRef" :submitting="submitting" @submit="handleCreate" />
@@ -83,4 +92,5 @@ async function handleStatusChange({ id, status }) {
   </main>
 
   <ToastContainer />
+  </template>
 </template>

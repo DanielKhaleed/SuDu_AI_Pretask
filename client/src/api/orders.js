@@ -1,5 +1,6 @@
 // Empty in dev (Vite proxies /api). Set VITE_API_URL to the backend URL when deployed.
 const BASE_URL = import.meta.env.VITE_API_URL ?? '';
+const TOKEN_KEY = 'pod_token';
 
 export class ApiError extends Error {
   constructor(message, status, details) {
@@ -10,10 +11,11 @@ export class ApiError extends Error {
 }
 
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, { headers, ...options });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new ApiError(body.error?.message ?? `Request failed (${res.status})`, res.status, body.error?.details);
