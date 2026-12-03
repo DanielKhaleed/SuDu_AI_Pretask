@@ -18,6 +18,7 @@ async function request(path, options = {}) {
   const res = await fetch(`${BASE_URL}${path}`, { headers, ...options });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new CustomEvent('auth:unauthorized'));
     throw new ApiError(body.error?.message ?? `Request failed (${res.status})`, res.status, body.error?.details);
   }
   return body;

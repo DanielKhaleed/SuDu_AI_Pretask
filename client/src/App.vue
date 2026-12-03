@@ -22,7 +22,10 @@ const formRef = ref(null);
 const submitting = ref(false);
 const busyId = ref(null);
 
-onMounted(() => { if (isAuthenticated.value) store.fetchOrders(); });
+onMounted(() => {
+  if (isAuthenticated.value) store.fetchOrders();
+  window.addEventListener('auth:unauthorized', () => auth.logout());
+});
 watch(isAuthenticated, (val) => { if (val) store.fetchOrders(); });
 
 async function handleCreate(input) {

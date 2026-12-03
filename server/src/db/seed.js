@@ -15,6 +15,14 @@ const samples = [
 ];
 
 const db = createDb();
+
+const count = db.prepare('SELECT COUNT(*) as n FROM orders').get().n;
+if (count > 0) {
+  console.log(`Database already has ${count} orders — skipping seed.`);
+  db.close();
+  process.exit(0);
+}
+
 const insert = db.prepare(
   `INSERT INTO orders (product_name, quantity, status, due_date)
    VALUES (@productName, @quantity, @status, @dueDate)`
