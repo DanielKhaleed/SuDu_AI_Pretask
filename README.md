@@ -109,14 +109,6 @@ flowchart LR
 - Stateless API — the server holds no session state, so you can run multiple instances behind a load balancer today.
 - Repository pattern — the entire database layer is one file. Swapping SQLite for Postgres is a one-file change; every layer above it stays the same.
 
-**What I'd add next:**
-- **Postgres** — better concurrency, row-level locking, managed backups on any cloud provider.
-- **Keyset / cursor pagination** — `offset` pagination gets slower as the table grows; keyset pagination is O(log n) regardless of table size.
-- **Redis** — cache the order list for read-heavy dashboards; invalidate on any write.
-- **Auth** — ✅ JWT middleware implemented. Next step: role claims (manager vs. viewer) and a proper user table.
-- **Event bus** — publish `OrderStatusChanged` events to a message queue so other services (inventory, billing) can react without tight coupling.
-- **Observability** — structured JSON logging, request tracing, and a metrics endpoint for Prometheus.
-
 ---
 
 ## Assumptions
@@ -126,6 +118,8 @@ flowchart LR
 - Quantity is a whole number from 1 to 1,000,000.
 - Orders cannot be deleted — ERP systems need an audit trail. If removal is required, a soft-delete (`archived` flag + filter) is the correct pattern, not a hard `DELETE`.
 - The priority score is a weighted heuristic (urgency 70%, volume 30%) standing in for a real ML model. The scoring logic is isolated in a single pure function (`server/src/domain/priority.js`) so it can be replaced without touching the API or the frontend.
+
+
 - **Priority threshold discovery:** The initial badge threshold for "High" was set at ≥70. After testing with real data I found that an order due tomorrow with a small quantity could never reach 70 — the maximum urgency contribution alone (1 day left) is `0.7 × (1 - 1/30) × 100 = 67.67`. To exceed 70 purely from urgency, the order would need to already be overdue. I lowered the High threshold to ≥65 so that genuinely urgent upcoming orders display correctly. This is a good example of why heuristic weights and thresholds need validation against real data, not just unit tests with synthetic inputs.
 
 ---
