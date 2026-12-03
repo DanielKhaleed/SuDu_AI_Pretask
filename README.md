@@ -2,7 +2,9 @@
 
 A small module for SuDu AI's ERP platform: manufacturing managers can **list, create and update production orders**, with a mock AI **priority score** that shows what to work on next.
 
-> Live demo: _TODO: add URL once deployed_
+> **Live demo:** https://su-du-ai-pretask.vercel.app — backend: https://sudu-ai-pretask.onrender.com/api/health
+> Login: `admin` / _(see DEMO_PASSWORD in Render env vars)_
+> ⚠ Free tier backend spins down after inactivity — first request may take ~30s to wake up.
 
 ---
 
